@@ -33,7 +33,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                     }
             }
         }),
-        
+        Google()
     ],
     callbacks:{
         jwt({token, user}){
