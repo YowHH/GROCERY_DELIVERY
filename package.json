@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "lucide-react": "^1.92.0",
@@ -16,8 +18,11 @@
     "motion": "^15.0.2",
     "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
+    "postcss": "^8.5.35",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-phone-number-input": "^3.4.18",
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -26,7 +31,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5"
   }
 }

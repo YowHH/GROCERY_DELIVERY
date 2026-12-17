@@ -21,16 +21,28 @@ const page = () => {
     const session = useSession()
     console.log(session);
 
-    const handleLogin = async (e:React.FormEvent) => {
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
         setLoading(true)
         try {
-            await signIn("credentials", {
-                email, password
+            const res = await signIn("credentials", {
+                email,
+                password,
+                redirect: false,
+                callbackUrl: "/",
             })
+
+            if (res?.error) {
+                console.log("Login error:", res.error)
+                setLoading(false)
+                return
+            }
+
+            router.replace("/")
+            router.refresh()
             setLoading(false)
         } catch (error) {
-            console.log(error);
+            console.log(error)
             setLoading(false)
         }
     }
@@ -85,14 +97,15 @@ const page = () => {
                     OR
                     <span className='flex-1 h-px bg-gray-200'></span>
                 </div>
-                <button className='w-full flex items-center justify-center gap-3 border border-gray-300 hover:bg-gray-50 py-3 rounded-xl text-gray-700 font-medium
+                <div onClick={()=>signIn("google", {callbackUrl:"/"})}
+                className='w-full flex items-center justify-center gap-3 border border-gray-300 hover:bg-gray-500 py-3 rounded-xl text-gray-700 font-medium
                 transition-all duration-200'>
                     <Image src={googleImage} width={20} height={20} alt='google'/>
                     Continue with Google
-                </button>
+                </div>
 
             </motion.form>
-           <p
+            <p
                 className='text-gray-600 text-sm flex items-center justify-center cursor-pointer'
                 style={{ marginTop: '18px' }} onClick={() => router.push("/register")}
             >

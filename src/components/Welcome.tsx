@@ -10,7 +10,7 @@ type propType = {
 
 const Welcome = ({nextStep}: propType) => {
     return (
-        <div className='flex flex-col items-center justify-center min-h-screen text-center p-6'>
+        <div className='flex flex-col items-center justify-center min-h-screen text-center p-6 bg-linear-to-b from-green-300 to-white'>
             <motion.div initial={{opacity: 0, y: -20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.6}}
             className='flex items-center gap-3'
             >
