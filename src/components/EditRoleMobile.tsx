@@ -48,11 +48,11 @@ const EditRoleMobile = () => {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
         if (!selectedRole) {
-            alert('请先选择角色')
+            alert('Please select your role')
             return
         }
         if (!mobile || !isValidPhoneNumber(mobile)) {
-            alert('请输入有效的手机号码')
+            alert('Please enter your valid phone number')
             return
         }
         console.log({ selectedRole, mobile })

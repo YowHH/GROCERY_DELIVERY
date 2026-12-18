@@ -1,10 +1,23 @@
 /* eslint-disable @typescript-eslint/no-unused-expressions */
-import NextAuth from "next-auth"
+import NextAuth, { customFetch } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import Google from "next-auth/providers/google"
 import connectDb from "./lib/db"
 import User from "./models/user.model"
 import bcrypt from "bcryptjs"
+import { ProxyAgent, fetch as undiciFetch } from "undici"
+
+const dispatcher = new ProxyAgent("http://127.0.0.1:7897")
+
+function proxyFetch(
+    ...args: Parameters<typeof fetch>
+): ReturnType<typeof fetch> {
+    return undiciFetch(args[0] as any, {
+        ...(args[1] as any),
+        dispatcher,
+    }) as unknown as Promise<Response>
+}
+
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
     trustHost: true,
@@ -37,6 +50,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         Google({
             clientId: process.env.GOOGLE_CLIENT_ID,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+            [customFetch]: proxyFetch,
             authorization: {
                 url: "https://accounts.google.com/o/oauth2/v2/auth",
                 params: {

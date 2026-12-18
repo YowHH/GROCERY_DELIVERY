@@ -16,16 +16,15 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: 25 * 1024 * 1024,
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'res.cloudinary.com',
-        port: '',
-        pathname: '/**', 
-        search: '',
-      },
-    ],
-  },
+        unoptimized: true,
+        remotePatterns: [
+            {
+                protocol: 'https',
+                hostname: 'lh3.googleusercontent.com',
+                pathname: '/**',
+            },
+        ],
+    },
 };
 
 export default nextConfig;
