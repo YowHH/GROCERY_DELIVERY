@@ -3,7 +3,8 @@ import { v2 as cloudinary } from 'cloudinary'
 cloudinary.config({ 
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME, 
   api_key: process.env.CLOUDINARY_API_KEY, 
-  api_secret: process.env.CLOUDINARY_API_SECRET
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  debug: true
 });
 
 const uploadOnCloudianry = async (file: Blob) : Promise<string | null> => {
@@ -15,7 +16,7 @@ const uploadOnCloudianry = async (file: Blob) : Promise<string | null> => {
         const buffer = Buffer.from(arrayBuffer)
         return new Promise((resolve, reject)=>{
             const uploadStream = cloudinary.uploader.upload_stream(
-                {resource_type: "auto"},
+                {},
                 (error, result) => {
                     if(error){
                         reject(error)
@@ -27,7 +28,7 @@ const uploadOnCloudianry = async (file: Blob) : Promise<string | null> => {
             uploadStream.end(buffer)
         })
     } catch (error) {
-        console.log(error);
+        console.error("ADD_GROCERY_ERROR:", error)
         return null
     }
 }

@@ -38,7 +38,10 @@ const grocerySchema = new mongoose.Schema<IGrocery>({
     },
     unit: {
         type: String,
-        required: true
+        required: true,
+        enum:[
+            "kg", "g", "liter", "ml", "peice", "pack"
+        ]
     },
     image: {
         type: String,
