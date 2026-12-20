@@ -24,27 +24,23 @@ const page = () => {
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
         setLoading(true)
-        try {
-            const res = await signIn("credentials", {
-                email,
-                password,
-                redirect: false,
-                callbackUrl: "/",
-            })
 
-            if (res?.error) {
-                console.log("Login error:", res.error)
-                setLoading(false)
-                return
-            }
+        const res = await signIn("credentials", {
+            email,
+            password,
+            redirect: false,
+            callbackUrl: "/",
+        })
 
-            router.replace("/")
-            router.refresh()
+        console.log("signIn result:", res)
+
+        if (!res || res.error) {
+            console.log("Login error:", res?.error)
             setLoading(false)
-        } catch (error) {
-            console.log(error)
-            setLoading(false)
+            return
         }
+
+        window.location.href = "/"
     }
 
     return (

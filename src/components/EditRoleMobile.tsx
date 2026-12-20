@@ -8,6 +8,8 @@ import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input'
 import { validatePhoneNumberLength } from 'libphonenumber-js'
 import 'react-phone-number-input/style.css'
 import axios from 'axios'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 
 const EditRoleMobile = () => {
     const [roles] = useState([
@@ -19,13 +21,17 @@ const EditRoleMobile = () => {
     const [selectedRole, setSelectedRole] = useState<string>()
     const [mobile, setMobile] = useState<string>("")
     const [lengthHint, setLengthHint] = useState("")
+    const {update} = useSession()
+    const router = useRouter()
+
     const handleEdit = async () =>{
         try {
             const result = await axios.post("/api/user/edit-role-mobile", {
                 role: selectedRole,
                 mobile
             })
-            console.log(result.data);
+            await update({role:selectedRole})
+            router.push("/")
         } catch (error) {
             console.log(error);
         }

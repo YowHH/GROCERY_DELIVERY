@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema<IUser>({
     },
     password: {
         type: String,
-        required: false
+        required: true
     },
     mobile: {
         type: String,

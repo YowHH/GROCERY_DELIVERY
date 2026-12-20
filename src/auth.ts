@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-expressions */
 import NextAuth, { customFetch } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
@@ -18,9 +19,20 @@ function proxyFetch(
     }) as unknown as Promise<Response>
 }
 
-
 export const { handlers, signIn, signOut, auth } = NextAuth({
     trustHost: true,
+    cookies: {
+        pkceCodeVerifier: {
+            name: "authjs.pkce.code_verifier",
+            options: {
+                httpOnly: true,
+                sameSite: "lax",
+                path: "/",
+                secure: false, // 局域网 HTTP 必须 false
+                maxAge: 60 * 15,
+            },
+        },
+    },
     providers: [
         Credentials({
             credentials: {
@@ -31,14 +43,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 await connectDb()
                 const email = credentials.email as string
                 const password = credentials.password as string
-                const user = await User.findOne({ email })
-                if (!user) {
-                    throw new Error("User does not exists!")
+
+                const user = await User.findOne({ email }).select("+password")
+
+                if (!user || !user.password) {
+                    return null
                 }
+
                 const isMatch = await bcrypt.compare(password, user.password)
                 if (!isMatch) {
-                    throw new Error("incorrect password")
+                    return null
                 }
+
                 return {
                     id: user._id.toString(),
                     email: user.email,
@@ -86,12 +102,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             }
             return true
         },
-        jwt({ token, user }) {
+        jwt({ token, user, trigger, session }) {
             if (user) {
                 token.id = user.id
                 token.name = user.name
                 token.email = user.email
                 token.role = (user as { role?: string }).role
+            }
+            if (trigger === "update" && session?.role) {
+                token.role = session.role
             }
             return token
         },
