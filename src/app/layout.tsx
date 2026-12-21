@@ -13,7 +13,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en">
-      <body className="w-full min-h-screen bg-linear-to-b from-green-300 to-white">
+      <body className="w-full min-h-[200vh] bg-linear-to-b from-green-300 to-white">
         <Provider>
           {children}
         </Provider>
