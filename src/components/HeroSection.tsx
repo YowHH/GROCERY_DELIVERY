@@ -9,6 +9,7 @@ import bg1 from "@/assets/FreshOrganicGroceries.png"
 import bg2 from "@/assets/Fast&ReliableDelivery.png"
 import bg3 from "@/assets/ShopAnywhereAnytime.png"
 
+
 const HeroSection = () => {
 
     const slides = [

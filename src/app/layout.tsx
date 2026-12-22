@@ -3,6 +3,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Provider from "../Provider";
+import StoreProvider from "@/redux/StoreProvider";
+import InitUser from "@/InitUser";
 
 export const metadata: Metadata = {
   title: "Snapcart | 10 minutes Grocery Delivery App",
@@ -15,9 +17,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en">
       <body className="w-full min-h-[200vh] bg-linear-to-b from-green-300 to-white">
         <Provider>
-          {children}
+          <StoreProvider>
+            <InitUser/>
+            {children}
+          </StoreProvider>
         </Provider>
-        
       </body>
     </html>
   );
