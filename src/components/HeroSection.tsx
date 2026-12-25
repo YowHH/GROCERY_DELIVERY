@@ -4,7 +4,6 @@ import { Leaf, ShoppingBasket, Smartphone, Truck } from 'lucide-react'
 import Image from "next/image"
 import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from "motion/react"
-
 import bg1 from "@/assets/FreshOrganicGroceries.png"
 import bg2 from "@/assets/Fast&ReliableDelivery.png"
 import bg3 from "@/assets/ShopAnywhereAnytime.png"

@@ -7,7 +7,7 @@ interface IGrocery {
     price: string,
     unit: string,
     image: string,
-    createdAt? : Date,
+    createdAt?: Date,
     updatedAt?: Date
 }
 
@@ -38,16 +38,13 @@ const grocerySchema = new mongoose.Schema<IGrocery>({
     },
     unit: {
         type: String,
-        required: true,
-        enum:[
-            "kg", "g", "liter", "ml", "peice", "pack"
-        ]
+        required: true
     },
     image: {
         type: String,
         required: true
     },
-}, {timestamps: true})
+}, { timestamps: true })
 
 const Grocery = mongoose.models.Grocery || mongoose.model("Grocery", grocerySchema)
 

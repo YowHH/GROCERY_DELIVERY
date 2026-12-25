@@ -1,12 +1,21 @@
 import { configureStore } from '@reduxjs/toolkit'
-import userSlice from './userSlice'
+import cartReducer from '@/redux/cartSlice'
 
 export const store = configureStore({
-  reducer: {
-    user: userSlice.reducer
-  }
+    reducer: {
+        cart: cartReducer,
+    },
 })
 
-export type AppStore = typeof store
-export type RootState = ReturnType<AppStore['getState']>
-export type AppDispatch = AppStore['dispatch']
+store.subscribe(() => {
+    if (typeof window === 'undefined') return
+    try {
+        localStorage.setItem(
+            'snapcart_cart',
+            JSON.stringify(store.getState().cart)
+        )
+    } catch {}
+})
+
+export type RootState = ReturnType<typeof store.getState>
+export type AppDispatch = typeof store.dispatch
