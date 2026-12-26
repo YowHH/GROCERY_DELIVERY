@@ -9,11 +9,13 @@ import { useDispatch, useSelector } from 'react-redux'
 import { AppDispatch, RootState } from '@/redux/store'
 import Image from 'next/image'
 import { decreaseQuantity, increaseQuantity, removeFromCart } from '@/redux/cartSlice'
+import { useRouter } from 'next/navigation'
 
 const page = () => {
 
-    const {cartData} = useSelector((state: RootState) => state.cart)
+    const {cartData, subTotal, deliveryFee, finalTotal} = useSelector((state: RootState) => state.cart)
     const dispatch = useDispatch<AppDispatch>()
+    const router = useRouter()
 
     return (
         <div className='w-[95%] sm:w-[90%] md:w-[80%] mx-auto mt-8 mb-24 relative'>
@@ -93,6 +95,25 @@ const page = () => {
                     initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x:0 }} transition={{ duration: 0.3 }}
                     >
                         <h2 className='text-lg sm:text-xl font-bold text-gray-800 mb-4'>Order Summary</h2>
+                        <div className='space-y-3 text-gray-700 text-sm sm:text-base'>
+                            <div className='flex justify-between'>
+                                <span>SubTotal</span>
+                                <span className='text-green-700 font-semibold'>￥{subTotal.toFixed(2)}</span>
+                            </div>
+                            <div className='flex justify-between'>
+                                <span>Delivery Fee</span>
+                                <span className='text-green-700 font-semibold'>￥{deliveryFee.toFixed(2)}</span>
+                            </div>
+                            <hr className='my-3'/>
+                            <div className='flex justify-between font-bold text-lg sm:text-xl'>
+                                <span>Final Total</span>
+                                <span className='text-green-700 font-semibold'>￥{finalTotal.toFixed(2)}</span>
+                            </div>
+                        </div>
+                        <motion.button className='w-full mt-6 bg-green-600 text-white py-3 rounded-full hover:bg-green-700 transition-all font-semibold text-sm sm:text-base'
+                        whileHover={{scale: 0.95}} onClick={() => router.push("/user/checkout")}>
+                            Proceed to CheckOut
+                        </motion.button>
                     </motion.div>
                 </div>
             )}

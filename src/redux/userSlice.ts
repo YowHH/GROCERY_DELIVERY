@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit"
+import { createSlice, PayloadAction } from "@reduxjs/toolkit"
 import mongoose from "mongoose"
 
 interface IUser {
@@ -12,23 +12,22 @@ interface IUser {
 }
 
 interface IUserSlice {
-    userData: IUser | null,
-    
+    userData: IUser | null
 }
 
-const initialState:IUserSlice = {
+const initialState: IUserSlice = {
     userData: null
 }
 
 const userSlice = createSlice({
-     name: "user",
-     initialState,
-     reducers: {
-        setUserData:(state, action)=>{
+    name: "user",
+    initialState,
+    reducers: {
+        setUserData: (state, action: PayloadAction<IUser>) => {
             state.userData = action.payload
         }
-     }
+    }
 })
 
-export const {setUserData} = userSlice.actions
-export default userSlice
+export const { setUserData } = userSlice.actions
+export default userSlice.reducer

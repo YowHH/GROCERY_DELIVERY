@@ -10,7 +10,7 @@ import { AppDispatch, RootState } from '@/redux/store'
 import { addToCart, increaseQuantity, decreaseQuantity } from '@/redux/cartSlice'
 
 interface IGrocery {
-    _id?: mongoose.Types.ObjectId,
+    _id: mongoose.Types.ObjectId,
     name: string,
     category: string,
     price: string,
@@ -56,7 +56,7 @@ const GroceryItemCard = ({ item }: { item: IGrocery }) => {
                         {item.unit}
                     </span>
                     <span className='text-green-700 font-bold text-lg'>
-                        ￥{item.price}
+                        ￥{Number(item.price || 0).toFixed(2)}
                     </span>
                 </div>
 
