@@ -4,15 +4,25 @@
 'use client'
 
 import { RootState } from '@/redux/store'
-import { ArrowLeft, Building, Home, MapPin, Navigation, Phone, User } from 'lucide-react'
+import { ArrowLeft, Building, CreditCard, CreditCardIcon, Home, Loader2, LocateFixed, MapPin, Navigation, Phone, User } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
+import dynamic from 'next/dynamic'
+import axios from 'axios'
+
+const MapView = dynamic(() => import('@/components/MapView'), {
+    ssr: false,
+    loading: () => (
+        <div className='w-full h-87.5 md:h-112.5 rounded-2xl bg-gray-100 animate-pulse' />
+    )
+})
 
 const CheckoutPage = () => {
     const router = useRouter()
     const { userData } = useSelector((state: RootState) => state.user)
+
     const [mounted, setMounted] = useState(false)
     const [address, setAddress] = useState({
         fullName: "",
@@ -22,10 +32,30 @@ const CheckoutPage = () => {
         pincode: "",
         fullAddress: ""
     })
-    const [position, setPosition] = useState()
+    const [searchLoading, setSearchLoading] = useState(false)
+    const [searchQuery, setSearchQuery] = useState("")
+    const [position, setPosition] = useState<[number, number] | null>(null)
+    const [paymentMethod, setPaymentMethod] = useState<"cod" | "online">("cod")
 
     useEffect(() => {
         setMounted(true)
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords
+                    setPosition([latitude, longitude])
+                },
+                (err) => {
+                    console.log("Geolocation error:", err)
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            )
+        }
     }, [])
 
     useEffect(() => {
@@ -37,7 +67,34 @@ const CheckoutPage = () => {
             }))
         }
     }, [userData])
+
     if (!mounted) return null
+
+    const handleSearchQuery = async () => {
+        setSearchLoading(true)
+        if (!searchQuery.trim()) return
+        setSearchLoading(false)
+        try {
+            const res = await axios.get(
+                `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1&accept-language=en`
+            )
+            if (!res.data || res.data.length === 0) return
+            const item = res.data[0]
+            const lat = Number(item.lat)
+            const lon = Number(item.lon)
+            setPosition([lat, lon])
+            const addr = item.address || {}
+            setAddress(prev => ({
+                ...prev,
+                fullAddress: item.display_name || prev.fullAddress || "",
+                city: addr.city || addr.town || addr.village || addr.county || prev.city || "",
+                province: addr.state || addr.region || prev.province || "",
+                pincode: addr.postcode || prev.pincode || ""
+            }))
+        } catch (error) {
+            console.error("Search error:", error)
+        }
+    }
 
     return (
         <div className='w-[95%] md:w-[80%] mx-auto py-10 relative'>
@@ -50,7 +107,6 @@ const CheckoutPage = () => {
                 <ArrowLeft size={16} />
                 <span>Back to Cart</span>
             </motion.button>
-
             <motion.h1
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -59,7 +115,6 @@ const CheckoutPage = () => {
             >
                 CheckOut
             </motion.h1>
-
             <div className='grid md:grid-cols-2 gap-8'>
                 <motion.div
                     initial={{ opacity: 0, x: -20 }}
@@ -70,36 +125,35 @@ const CheckoutPage = () => {
                     <h2 className='text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2'>
                         <MapPin className='text-green-700' /> Delivery Address
                     </h2>
-
                     <div className='space-y-4'>
                         <div className='relative'>
                             <User className='absolute left-3 top-3 text-green-600' size={18} />
                             <input
                                 type="text"
-                                value={address.fullName}
+                                value={address.fullName ?? ""}
                                 onChange={(e) => setAddress({ ...address, fullName: e.target.value })}
                                 placeholder='Full Name'
-                                className='pl-10 w-full border rounded-lg p-3 text-sm bg-gray-50'
+                                className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                             />
                         </div>
                         <div className='relative'>
                             <Phone className='absolute left-3 top-3 text-green-600' size={18} />
                             <input
                                 type="text"
-                                value={address.mobile}
+                                value={address.mobile ?? ""}
                                 onChange={(e) => setAddress({ ...address, mobile: e.target.value })}
                                 placeholder='Mobile Number'
-                                className='pl-10 w-full border rounded-lg p-3 text-sm bg-gray-50'
+                                className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                             />
                         </div>
                         <div className='relative'>
                             <Home className='absolute left-3 top-3 text-green-600' size={18} />
                             <input
                                 type="text"
-                                value={address.fullAddress}
+                                value={address.fullAddress ?? ""}
                                 onChange={(e) => setAddress({ ...address, fullAddress: e.target.value })}
                                 placeholder='Full address'
-                                className='pl-10 w-full border rounded-lg p-3 text-sm bg-gray-50'
+                                className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                             />
                         </div>
                         <div className='grid grid-cols-3 gap-3'>
@@ -107,40 +161,64 @@ const CheckoutPage = () => {
                                 <Building className='absolute left-3 top-3 text-green-600' size={18} />
                                 <input
                                     type="text"
-                                    value={address.city}
+                                    value={address.city ?? ""}
                                     onChange={(e) => setAddress({ ...address, city: e.target.value })}
                                     placeholder='city'
-                                    className='pl-10 w-full border rounded-lg p-3 text-sm bg-gray-50'
+                                    className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                                 />
                             </div>
                             <div className='relative'>
                                 <Navigation className='absolute left-3 top-3 text-green-600' size={18} />
                                 <input
                                     type="text"
-                                    value={address.province}
+                                    value={address.province ?? ""}
                                     onChange={(e) => setAddress({ ...address, province: e.target.value })}
                                     placeholder='province'
-                                    className='pl-10 w-full border rounded-lg p-3 text-sm bg-gray-50'
+                                    className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                                 />
                             </div>
                             <div className='relative'>
                                 <Building className='absolute left-3 top-3 text-green-600' size={18} />
                                 <input
                                     type="text"
-                                    value={address.pincode}
+                                    value={address.pincode ?? ""}
                                     onChange={(e) => setAddress({ ...address, pincode: e.target.value })}
                                     placeholder='pincode'
-                                    className='pl-10 w-full border rounded-lg p-3 text-sm bg-gray-50'
+                                    className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                                 />
                             </div>
                         </div>
                         <div className='flex gap-2 mt-3'>
-                            <input type="text" placeholder='search city or area'
-                            className='flex-1 border rounded-lg p-3 focus:ring-2 focus:ring-green-500 outline-none'/>
-                            <button className='bg-green-600 text-white px-5 rounded-lg hover:bg-green-700 transition-all font-medium'>
-                                Search
+                            <input
+                                type="text"
+                                placeholder='search city or area'
+                                className='flex-1 border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-green-500 outline-none'
+                                value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                            <button
+                                className='bg-green-600 text-white px-5 rounded-lg hover:bg-green-700 transition-all font-medium'
+                                onClick={handleSearchQuery}
+                            >
+                                {searchLoading ? <Loader2 size={16} className='animate-spin'/> : "Search"}
                             </button>
                         </div>
+                         <div className='bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 h-87.5 md:h-112.5'>
+                            <MapView position={position} setPosition={setPosition} setAddress={setAddress} />
+                        </div>
+                    </div>
+                </motion.div>
+                <motion.div className='bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-6 border border-gray-100 h-fit'
+                initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}
+                >
+                    <h2 className='text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2'>
+                        <CreditCard className='text-green-600'/>Payment Method
+                    </h2>
+                    <div className='space-y-4 mb-6'>
+                        <button className={`flex items-center gap-3 w-full border rounded-lg p-3 transition-all 
+                        ${paymentMethod === "online" ? "border-green-600 bg-green-50 shadow-sm" : "hover:bg-gray-50"
+                        }`}>
+                            <CreditCardIcon/> <span>Pay Online (Stripe)</span> 
+                        </button>
                     </div>
                 </motion.div>
             </div>

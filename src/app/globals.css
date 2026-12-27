@@ -10,3 +10,8 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+
+.custom-marker-icon {
+    background: transparent !important;
+    border: none !important;
+}
