@@ -1,9 +1,8 @@
 'use client'
 
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet'
-import L, { LatLngExpression } from 'leaflet'
+import { useEffect, useRef } from 'react'
+import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { motion } from 'motion/react'
 import { LocateFixed } from 'lucide-react'
@@ -34,45 +33,76 @@ type Props = {
     setAddress: React.Dispatch<React.SetStateAction<Address>>
 }
 
-const DraggableMarker = ({
-    position,
-    setPosition
-}: {
-    position?: [number, number] | null
-    setPosition?: (pos: [number, number]) => void
-}) => {
-    const map = useMap()
+const MapView = ({ position, setPosition, setAddress }: Props) => {
+    const containerRef = useRef<HTMLDivElement>(null)
+    const mapRef = useRef<L.Map | null>(null)
+    const markerRef = useRef<L.Marker | null>(null)
+
+    const center: [number, number] = position ?? [20, 0]
 
     useEffect(() => {
-        if (position) {
-            map.setView(position as LatLngExpression, 15, { animate: true })
+        const el = containerRef.current
+        if (!el) return
+
+        el.innerHTML = ''
+        delete (el as any)._leaflet_id
+
+        const map = L.map(el, {
+            center,
+            zoom: position ? 13 : 2,
+            minZoom: 2,
+            maxBounds: worldBounds,
+            maxBoundsViscosity: 1.0,
+            scrollWheelZoom: true
+        })
+
+        L.tileLayer(
+            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5mvu_2_593ef2f1e4fb219c320b926e',
+            {
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+                subdomains: ['a', 'b', 'c', 'd'],
+                noWrap: true,
+                maxNativeZoom: 18,
+                maxZoom: 19
+            }
+        ).addTo(map)
+
+        mapRef.current = map
+
+        const marker = L.marker(center, {
+            draggable: true,
+            icon: markerIcon
+        }).addTo(map)
+
+        marker.on('dragend', (e) => {
+            const m = e.target as L.Marker
+            const { lat, lng } = m.getLatLng()
+            setPosition?.([lat, lng])
+        })
+
+        markerRef.current = marker
+
+        return () => {
+            if (markerRef.current) {
+                map.removeLayer(markerRef.current)
+                markerRef.current = null
+            }
+            map.remove()
+            mapRef.current = null
+            el.innerHTML = ''
+            delete (el as any)._leaflet_id
         }
-    }, [position, map])
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
-    if (!position) return null
+    useEffect(() => {
+        const map = mapRef.current
+        const marker = markerRef.current
+        if (!map || !marker || !position) return
 
-    return (
-        <Marker
-            icon={markerIcon}
-            position={position}
-            draggable={true}
-            eventHandlers={{
-                dragend: (e: L.LeafletEvent) => {
-                    const marker = e.target as L.Marker
-                    const { lat, lng } = marker.getLatLng()
-                    setPosition?.([lat, lng])
-                }
-            }}
-        />
-    )
-}
-
-const MapView = ({ position, setPosition, setAddress }: Props) => {
-    const center: [number, number] = position ?? [20, 0]
-    const zoom = position ? 13 : 2
-
-    // 每次挂载生成唯一 key，避免 HMR 复用旧 Leaflet 容器
-    const [mapKey] = useState(() => `checkout-map-${Date.now()}-${Math.random()}`)
+        map.setView(position, 15, { animate: true })
+        marker.setLatLng(position)
+    }, [position])
 
     useEffect(() => {
         const fetchAddress = async () => {
@@ -122,26 +152,7 @@ const MapView = ({ position, setPosition, setAddress }: Props) => {
 
     return (
         <div className='relative w-full h-87.5 md:h-112.5 rounded-2xl overflow-hidden'>
-            <MapContainer
-                key={mapKey}
-                center={center}
-                zoom={zoom}
-                minZoom={2}
-                maxBounds={worldBounds}
-                maxBoundsViscosity={1.0}
-                scrollWheelZoom={true}
-                style={{ height: '100%', width: '100%' }}
-            >
-                <TileLayer
-                    attribution='&copy; OpenStreetMap contributors &copy; CARTO'
-                    url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5mvu_2_593ef2f1e4fb219c320b926e"
-                    subdomains={['a', 'b', 'c', 'd']}
-                    noWrap={true}
-                    maxNativeZoom={18}
-                    maxZoom={19}
-                />
-                <DraggableMarker position={position} setPosition={setPosition} />
-            </MapContainer>
+            <div ref={containerRef} className='w-full h-full' />
 
             <motion.button
                 type='button'

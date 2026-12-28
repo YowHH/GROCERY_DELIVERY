@@ -4,7 +4,7 @@
 'use client'
 
 import { RootState } from '@/redux/store'
-import { ArrowLeft, Building, CreditCard, CreditCardIcon, Home, Loader2, LocateFixed, MapPin, Navigation, Phone, User } from 'lucide-react'
+import { ArrowLeft, Building, CreditCard, CreditCardIcon, Home, Loader2, LocateFixed, MapPin, Navigation, Phone, Truck, User } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -22,7 +22,7 @@ const MapView = dynamic(() => import('@/components/MapView'), {
 const CheckoutPage = () => {
     const router = useRouter()
     const { userData } = useSelector((state: RootState) => state.user)
-
+    const { subTotal, deliveryFee, finalTotal } = useSelector((state: RootState) => state.cart)
     const [mounted, setMounted] = useState(false)
     const [address, setAddress] = useState({
         fullName: "",
@@ -43,15 +43,16 @@ const CheckoutPage = () => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
+                    console.log("定位成功:", pos.coords.latitude, pos.coords.longitude, "精度:", pos.coords.accuracy)
                     const { latitude, longitude } = pos.coords
                     setPosition([latitude, longitude])
                 },
                 (err) => {
-                    console.log("Geolocation error:", err)
+                    console.log("定位失败:", err.code, err.message)
                 },
                 {
                     enableHighAccuracy: true,
-                    timeout: 10000,
+                    timeout: 15000,
                     maximumAge: 0
                 }
             )
@@ -71,19 +72,25 @@ const CheckoutPage = () => {
     if (!mounted) return null
 
     const handleSearchQuery = async () => {
-        setSearchLoading(true)
         if (!searchQuery.trim()) return
-        setSearchLoading(false)
+
+        setSearchLoading(true)
+
         try {
             const res = await axios.get(
                 `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1&accept-language=en`
             )
+
             if (!res.data || res.data.length === 0) return
+
             const item = res.data[0]
             const lat = Number(item.lat)
             const lon = Number(item.lon)
+
             setPosition([lat, lon])
+
             const addr = item.address || {}
+
             setAddress(prev => ({
                 ...prev,
                 fullAddress: item.display_name || prev.fullAddress || "",
@@ -93,6 +100,8 @@ const CheckoutPage = () => {
             }))
         } catch (error) {
             console.error("Search error:", error)
+        } finally {
+            setSearchLoading(false)
         }
     }
 
@@ -107,6 +116,7 @@ const CheckoutPage = () => {
                 <ArrowLeft size={16} />
                 <span>Back to Cart</span>
             </motion.button>
+
             <motion.h1
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -115,6 +125,7 @@ const CheckoutPage = () => {
             >
                 CheckOut
             </motion.h1>
+
             <div className='grid md:grid-cols-2 gap-8'>
                 <motion.div
                     initial={{ opacity: 0, x: -20 }}
@@ -125,6 +136,7 @@ const CheckoutPage = () => {
                     <h2 className='text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2'>
                         <MapPin className='text-green-700' /> Delivery Address
                     </h2>
+
                     <div className='space-y-4'>
                         <div className='relative'>
                             <User className='absolute left-3 top-3 text-green-600' size={18} />
@@ -136,6 +148,7 @@ const CheckoutPage = () => {
                                 className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                             />
                         </div>
+
                         <div className='relative'>
                             <Phone className='absolute left-3 top-3 text-green-600' size={18} />
                             <input
@@ -146,6 +159,7 @@ const CheckoutPage = () => {
                                 className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                             />
                         </div>
+
                         <div className='relative'>
                             <Home className='absolute left-3 top-3 text-green-600' size={18} />
                             <input
@@ -156,6 +170,7 @@ const CheckoutPage = () => {
                                 className='pl-10 w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 outline-none focus:ring-2 focus:ring-green-500 transition-all'
                             />
                         </div>
+
                         <div className='grid grid-cols-3 gap-3'>
                             <div className='relative'>
                                 <Building className='absolute left-3 top-3 text-green-600' size={18} />
@@ -188,38 +203,89 @@ const CheckoutPage = () => {
                                 />
                             </div>
                         </div>
+
                         <div className='flex gap-2 mt-3'>
                             <input
                                 type="text"
                                 placeholder='search city or area'
                                 className='flex-1 border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-green-500 outline-none'
-                                value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleSearchQuery()
+                                }}
                             />
                             <button
+                                type='button'
                                 className='bg-green-600 text-white px-5 rounded-lg hover:bg-green-700 transition-all font-medium'
                                 onClick={handleSearchQuery}
                             >
-                                {searchLoading ? <Loader2 size={16} className='animate-spin'/> : "Search"}
+                                {searchLoading ? <Loader2 size={16} className='animate-spin' /> : "Search"}
                             </button>
                         </div>
-                         <div className='bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 h-87.5 md:h-112.5'>
+
+                        <div className='bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 h-87.5 md:h-112.5'>
                             <MapView position={position} setPosition={setPosition} setAddress={setAddress} />
                         </div>
                     </div>
                 </motion.div>
-                <motion.div className='bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-6 border border-gray-100 h-fit'
-                initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}
+
+                <motion.div
+                    className='bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-6 border border-gray-100 h-fit'
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.5 }}
                 >
                     <h2 className='text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2'>
-                        <CreditCard className='text-green-600'/>Payment Method
+                        <CreditCard className='text-green-600' /> Payment Method
                     </h2>
+
                     <div className='space-y-4 mb-6'>
-                        <button className={`flex items-center gap-3 w-full border rounded-lg p-3 transition-all 
-                        ${paymentMethod === "online" ? "border-green-600 bg-green-50 shadow-sm" : "hover:bg-gray-50"
-                        }`}>
-                            <CreditCardIcon/> <span>Pay Online (Stripe)</span> 
+                        <button
+                            type='button'
+                            onClick={() => setPaymentMethod("online")}
+                            className={`flex items-center gap-3 w-full border rounded-lg p-3 transition-all ${
+                                paymentMethod === "online"
+                                    ? "border-green-600 bg-green-50 shadow-sm"
+                                    : "hover:bg-gray-50"
+                            }`}
+                        >
+                            <CreditCardIcon className='text-green-600' />
+                            <span className='font-medium text-gray-700'>Pay Online (Stripe)</span>
+                        </button>
+
+                        <button
+                            type='button'
+                            onClick={() => setPaymentMethod("cod")}
+                            className={`flex items-center gap-3 w-full border rounded-lg p-3 transition-all ${
+                                paymentMethod === "cod"
+                                    ? "border-green-600 bg-green-50 shadow-sm"
+                                    : "hover:bg-gray-50"
+                            }`}
+                        >
+                            <Truck className='text-green-600' />
+                            <span className='font-medium text-gray-700'>Cash on Delivery</span>
                         </button>
                     </div>
+
+                    <div className='border-t pt-4 text-gray-700 space-y-2 text-sm sm:text-base'>
+                        <div className='flex justify-between'>
+                            <span className='font-semibold'>Subtotal</span>
+                            <span className='font-semibold text-green-700'>￥{Number(subTotal ?? 0).toFixed(2)}</span>
+                        </div>
+                        <div className='flex justify-between'>
+                            <span className='font-semibold'>Delivery Fee</span>
+                            <span className='font-semibold text-green-700'>￥{Number(deliveryFee ?? 0).toFixed(2)}</span>
+                        </div>
+                        <div className='flex justify-between font-bold text-lg border-t pt-3'>
+                            <span className='font-semibold'>Total</span>
+                            <span className='font-semibold text-green-700'>￥{Number(finalTotal ?? 0).toFixed(2)}</span>
+                        </div>
+                    </div>
+                    <motion.button className='w-full mt-6 bg-green-600 text-white py-3 rounded-full hover:bg-green-700 transition-all font-semibold'
+                    whileTap={{scale: 0.93}}>
+                        {paymentMethod == "cod" ? "Place Order" : "Pay & Place Order"}
+                    </motion.button>
                 </motion.div>
             </div>
         </div>

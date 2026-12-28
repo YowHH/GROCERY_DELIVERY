@@ -10,6 +10,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSelector } from 'react-redux'
+import { RootState } from '@/redux/store'
 
 interface IUser {
     _id?: mongoose.Types.ObjectId,
@@ -30,6 +32,12 @@ const Nav = ({ user }: { user: IUser }) => {
     const router = useRouter()
     const [menuOpen, setMenuOpen] = useState(false)
     const [avatarError, setAvatarError] = useState(false)
+
+    const { cartData = [] } = useSelector((state: RootState) => state.cart)
+    const totalQuantity = cartData.reduce(
+        (sum, item) => sum + (item.quantity || 0),
+        0
+    )
 
     const avatarSrc = user.email
         ? `https://www.gravatar.com/avatar/${encodeURIComponent(user.email.trim().toLowerCase())}?d=identicon&s=200`
@@ -65,7 +73,7 @@ const Nav = ({ user }: { user: IUser }) => {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ x: -100 }}
                 transition={{ type: "spring", stiffness: 100, damping: 10 }}
-                className='fixed top-0 left-0 h-dvh w-[75%] sm:w-[60%] z-[9999] bg-linear-to-b from-green-800/90 via-green-700/80 to-green-900/90 backdrop-blur-xl border-r border-green-400/20 shadow-[0_0_50px_10px_rgba(0,255,100,0.3)] flex flex-col p-6 text-white'
+                className='fixed top-0 left-0 h-dvh w-[75%] sm:w-[60%] z-9999 bg-linear-to-b from-green-800/90 via-green-700/80 to-green-900/90 backdrop-blur-xl border-r border-green-400/20 shadow-[0_0_50px_10px_rgba(0,255,100,0.3)] flex flex-col p-6 text-white'
             >
                 <div className='flex justify-between items-center mb-2'>
                     <h1 className='font-extrabold text-2xl tracking-wide text-white/90'>Admin Panel</h1>
@@ -147,7 +155,7 @@ const Nav = ({ user }: { user: IUser }) => {
                         <Link href={"/user/cart"} className='relative bg-white rounded-full w-11 h-11 flex items-center justify-center shadow-md hover:scale-105 transition'>
                             <ShoppingCartIcon className='text-green-600 w-6 h-6' />
                             <span className='absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-semibold shadow'>
-                                0
+                                {totalQuantity}
                             </span>
                         </Link>
                     </>
