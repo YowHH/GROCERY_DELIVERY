@@ -12,6 +12,7 @@ import { useSelector } from 'react-redux'
 import dynamic from 'next/dynamic'
 import axios from 'axios'
 
+
 const MapView = dynamic(() => import('@/components/MapView'), {
     ssr: false,
     loading: () => (
@@ -22,7 +23,7 @@ const MapView = dynamic(() => import('@/components/MapView'), {
 const CheckoutPage = () => {
     const router = useRouter()
     const { userData } = useSelector((state: RootState) => state.user)
-    const { subTotal, deliveryFee, finalTotal } = useSelector((state: RootState) => state.cart)
+    const { subTotal, deliveryFee, finalTotal, cartData } = useSelector((state: RootState) => state.cart)
     const [mounted, setMounted] = useState(false)
     const [address, setAddress] = useState({
         fullName: "",
@@ -102,6 +103,79 @@ const CheckoutPage = () => {
             console.error("Search error:", error)
         } finally {
             setSearchLoading(false)
+        }
+    }
+
+    const handleCod = async () => {
+        if(!position){
+            return null
+        }
+        try {
+            const result = await axios.post("/api/user/order", {
+                userId: userData?._id,
+                items: cartData.map(item => (
+                    {
+                        grocery: item._id,
+                        name: item.name,
+                        price: item.price,
+                        unit: item.unit,
+                        quantity: item.quantity,
+                        image: item.image
+                    }
+                )),
+                totalAmount: finalTotal,
+                address: {
+                    fullName: address.fullName,
+                    mobile: address.mobile,
+                    city: address.city,
+                    province: address.province,
+                    fullAddress: address.fullAddress,
+                    pincode: address.pincode,
+                    latitude: position[0],
+                    longitude: position[1]
+                },
+                paymentMethod
+            })
+            router.push("/user/order-success")
+            console.log(result.data);
+        } catch (error) {
+            console.log(error);
+        }
+    }
+
+    const handleOnlinePayment = async () => {
+        if(!position){
+            return null
+        }
+        try {
+            const result = await axios.post("/api/user/payment", {
+                userId: userData?._id,
+                items: cartData.map(item => (
+                    {
+                        grocery: item._id,
+                        name: item.name,
+                        price: item.price,
+                        unit: item.unit,
+                        quantity: item.quantity,
+                        image: item.image
+                    }
+                )),
+                totalAmount: finalTotal,
+                address: {
+                    fullName: address.fullName,
+                    mobile: address.mobile,
+                    city: address.city,
+                    province: address.province,
+                    fullAddress: address.fullAddress,
+                    pincode: address.pincode,
+                    latitude: position[0],
+                    longitude: position[1]
+                },
+                paymentMethod
+            })
+            window.location.href = result.data.url
+        } catch (error) {
+            console.log(error);
         }
     }
 
@@ -282,8 +356,15 @@ const CheckoutPage = () => {
                             <span className='font-semibold text-green-700'>￥{Number(finalTotal ?? 0).toFixed(2)}</span>
                         </div>
                     </div>
-                    <motion.button className='w-full mt-6 bg-green-600 text-white py-3 rounded-full hover:bg-green-700 transition-all font-semibold'
-                    whileTap={{scale: 0.93}}>
+                    <motion.button className='w-full mt-6 bg-green-600 text-white py-3 rounded-full hover:bg-green-700 transition-all font-semibold' whileTap={{scale: 0.93}}
+                    onClick={() => {
+                        if(paymentMethod == "cod"){
+                            handleCod()
+                        } else {
+                            handleOnlinePayment()
+                        }
+                    }}
+                    >
                         {paymentMethod == "cod" ? "Place Order" : "Pay & Place Order"}
                     </motion.button>
                 </motion.div>

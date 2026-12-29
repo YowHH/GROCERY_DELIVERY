@@ -14,7 +14,8 @@ interface IOrder {
             quantity: number,
         }
     ],
-    totalAmount: string,
+    isPaid: boolean;
+    totalAmount: number,
     paymentMethod: "cod" | "online",
     address: {
         fullName: string,
@@ -51,11 +52,16 @@ const orderSchema = new mongoose.Schema<IOrder>({
             quantity: Number
         }
     ],
+    isPaid: {
+        type: Boolean,
+        default: false
+    },
     paymentMethod: {
         type: String,
         enum: ["cod", "online"],
         default: "cod"
     },
+    totalAmount: Number,
     address: {
         fullName: String,
         mobile: String,

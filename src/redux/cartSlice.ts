@@ -65,12 +65,25 @@ const cartSlice = createSlice({
             cartSlice.caseReducers.calculateTotals(state)
         },
         calculateTotals: (state) => {
-            state.subTotal = state.cartData.reduce((sum, item)=>sum + Number(item.price)*item.quantity, 0)
+            const rawSubTotal = state.cartData.reduce(
+                (sum, item) => sum + Number(item.price) * item.quantity,
+                0
+            )
+
+            state.subTotal = Math.round(rawSubTotal * 100) / 100
             state.deliveryFee = state.subTotal > 80 ? 0 : 20
-            state.finalTotal = state.subTotal + state.deliveryFee
+            state.finalTotal = Math.round((state.subTotal + state.deliveryFee) * 100) / 100
         }
     }
 })
 
-export const { addToCart, increaseQuantity, decreaseQuantity, setCartData, removeFromCart, calculateTotals } = cartSlice.actions
+export const {
+    addToCart,
+    increaseQuantity,
+    decreaseQuantity,
+    setCartData,
+    removeFromCart,
+    calculateTotals
+} = cartSlice.actions
+
 export default cartSlice.reducer
